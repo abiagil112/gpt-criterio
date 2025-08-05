@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Calculadora de Derivadas Paso a Paso</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background-color: #ffe6f0;
+      font-family: Arial, sans-serif;
+      color: #800040;
+      margin: 20px;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #d63384;
+    }
+    .container {
+      background-color: #ffd6eb;
+      border-radius: 15px;
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 10px;
+      border: 1px solid #d63384;
+      margin-top: 10px;
+      width: 100%;
+    }
+    button {
+      background-color: #ff99cc;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    pre {
+      background-color: #fff0f5;
+      padding: 15px;
+      border-radius: 10px;
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    table, th, td {
+      border: 1px solid #d63384;
+    }
+    th, td {
+      padding: 8px;
+      text-align: center;
+    }
+    canvas {
+      background-color: white;
+      border-radius: 10px;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Calculadora de Derivadas Paso a Paso</h1>
+    <p>Ingresa una función polinómica (por ejemplo, <code>x^2 - 4x + 3</code>):</p>
+    <input type="text" id="funcion" placeholder="f(x) = ..." />
+    <button onclick="resolverDerivada()">Calcular derivada paso a paso</button>
+    <h2>Procedimiento Paso a Paso</h2>
+    <pre id="resultado"></pre>
+    <h2>Tabla de Signos</h2>
+    <table id="tablaSignos">
+      <thead>
+        <tr><th>Intervalo</th><th># Prueba</th><th>f'(x)</th><th>Signo</th><th>Comportamiento</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <h2>Gráfica de la Función</h2>
+    <canvas id="grafica" width="800" height="400"></canvas>
+  </div>
+
+  <script>
+    function resolverDerivada() {
+      const entrada = document.getElementById("funcion").value;
+      const resultado = document.getElementById("resultado");
+      const tabla = document.getElementById("tablaSignos").getElementsByTagName("tbody")[0];
+
+      resultado.textContent = "";
+      tabla.innerHTML = "";
+
+      if (!entrada) {
+        resultado.textContent = "Por favor, ingresa una función.";
+        return;
+      }
+
+      // PARSEO (asumiendo forma ax^2 + bx + c o ax + b)
+      let funcion = entrada.replace(/\s+/g, '').replace(/\^/g, '**');
+      let pasos = [];
+      pasos.push("Paso 1: Escribe la función original f(x) = " + entrada);
+      
+      // Asumimos polinomio de grado 1 o 2 para fines de demo:
+      let matchCuad = entrada.match(/^([+-]?[\d.]*)x\^2([+-][\d.]*)x([+-][\d.]+)?$/);
+      let matchLin = entrada.match(/^([+-]?[\d.]*)x([+-][\d.]+)?$/);
+
+      let a=0, b=0, c=0;
+      if (matchCuad) {
+        a = parseFloat(matchCuad[1] || "1");
+        b = parseFloat(matchCuad[2]);
+        c = parseFloat(matchCuad[3] || "0");
+      } else if (matchLin) {
+        a = 0;
+        b = parseFloat(matchLin[1] || "1");
+        c = parseFloat(matchLin[2] || "0");
+      } else {
+        resultado.textContent = "Función no soportada en este demo. Usa un polinomio de primer o segundo grado.";
+        return;
+      }
+
+      pasos.push(`Paso 2: Identificamos los coeficientes: a=${a}, b=${b}, c=${c}`);
+      
+      // Primera derivada
+      let fp = a !== 0 ? `${2 * a}x+${b}` : `${b}`;
+      pasos.push("Paso 3: Calculamos la primera derivada f'(x)");
+      pasos.push("Paso 4: Aplicamos la regla de potencias: d/dx(x^2)=2x, d/dx(x)=1");
+      pasos.push(`Paso 5: f'(x) = ${fp}`);
+
+      // Puntos críticos
+      let critico = a !== 0 ? -b / (2 * a) : null;
+      pasos.push("Paso 6: Igualamos f'(x)=0 para encontrar puntos críticos");
+      if (critico !== null) {
+        pasos.push(`Paso 7: Resolviendo 0=${2*a}x+${b} → x=${critico.toFixed(2)}`);
+      } else {
+        pasos.push("Paso 7: Es función lineal, no hay extremos locales.");
+      }
+
+      pasos.push("Paso 8: Verificamos el signo de f'(x) para intervalos alrededor del punto crítico.");
+
+      resultado.textContent = pasos.join("\n");
+
+      // TABLA DE SIGNOS
+      if (critico !== null) {
+        let x1 = critico-1, x2 = critico+1;
+        let fpx1=2*a*x1 + b, fpx2=2*a*x2 + b;
+        tabla.innerHTML += `<tr><td>(-∞,${critico.toFixed(2)})</td><td>${x1.toFixed(2)}</td><td>${fpx1.toFixed(2)}</td><td>${fpx1>0?"+":"-"}</td><td>${fpx1>0?"Creciendo":"Decreciendo"}</td></tr>`;
+        tabla.innerHTML += `<tr><td>(${critico.toFixed(2)},∞)</td><td>${x2.toFixed(2)}</td><td>${fpx2.toFixed(2)}</td><td>${fpx2>0?"+":"-"}</td><td>${fpx2>0?"Creciendo":"Decreciendo"}</td></tr>`;
+      } else {
+        let x0=0, fpx0=b;
+        tabla.innerHTML += `<tr><td>ℝ</td><td>${x0}</td><td>${fpx0.toFixed(2)}</td><td>${fpx0>0?"+":"-"}</td><td>${fpx0>0?"Creciendo":"Decreciendo"}</td></tr>`;
+      }
+
+      // GRAFICAR
+      let ctx = document.getElementById('grafica').getContext('2d');
+      let xs = [], ys = [];
+      for (let x=-10; x<=10; x+=0.1) {
+        xs.push(x);
+        ys.push(a*x*x + b*x + c);
+      }
+      new Chart(ctx, {
+        type: 'line',
+        data: { labels: xs, datasets: [{label: 'f(x)', data: ys, borderColor: '#d63384'}]},
+        options: { responsive: true, plugins:{legend:{display:false}}}
+      });
+    }
+  </script>
+</body>
+</html>
